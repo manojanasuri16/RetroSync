@@ -66,6 +66,13 @@ Written down because these matter more than the feature list:
 
 RetroSync is a normal Python for S60 app, signed with its own certificate. It asks for only the permissions a self-signed app may have (NetworkServices, LocalServices, ReadUserData, WriteUserData, UserEnvironment), so **it installs on a stock, unhacked phone**.
 
+Download from the **[latest release](https://github.com/manojanasuri16/RetroSync/releases/latest)**:
+
+- **`PythonForS60_1_4_5_3rdEd.sis`** — Nokia's Python for S60 1.4.5 runtime (unchanged). Install it **once**.
+- **`RetroSync.sis`** — the app. Install it after Python.
+- `retrosync.py` + `rssync.py` — the same app as scripts, for the Python Script Shell.
+- `SHA256SUMS.txt` — checksums.
+
 1. **Menu → Applications → App. mgr. → Options → Settings**
    - *Software installation*: **All**
    - *Online certificate check*: **Off**
