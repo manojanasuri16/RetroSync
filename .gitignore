@@ -16,3 +16,4 @@ __pycache__/
 *.pyc
 *.log
 retrosyncd.conf
+native/out/

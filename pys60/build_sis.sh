@@ -52,18 +52,43 @@ for f in build/app/*.py; do
 done
 echo "Python 2.2 check: OK"
 
-$PY "$ENS" py2sis \
-  --uid=0xE7A3D5C2 --appname=RetroSync --version="$VERSION" \
+# Memory card or phone memory: retrosync_rscfix.exe, run once by the installer,
+# puts appuifw's resource file on the app's drive (native/build.sh builds it).
+EXTRAS=""
+if [ -f ../native/out/retrosync_rscfix.exe ]; then
+  mkdir -p build/app/root/sys/bin build/app/root/resource/retrosync
+  cp ../native/out/retrosync_rscfix.exe build/app/root/sys/bin/
+  cp rscfix/appuifwmodule.rsc build/app/root/resource/retrosync/
+  EXTRAS="--extrasdir=root"
+  echo "including retrosync_rscfix.exe (any-drive install)"
+else
+  echo "WARNING: ../native/out/retrosync_rscfix.exe not built (native/build.sh):"
+  echo "         the app will only start on the same drive as Python for S60"
+fi
+
+$PY tools/py2sis_rscfix.py "$(dirname $ENS)" \
+  --uid=0xE7A3D5CA --appname=RetroSync --version="$VERSION" \
   --caption=RetroSync --shortcaption=RetroSync --vendor=RetroSync \
   --icon=icon.svg \
   --caps=NetworkServices+LocalServices+ReadUserData+WriteUserData+UserEnvironment \
   --heapsize=4k,8M \
   --cert=cert/retrosync_cert.pem --privkey=cert/retrosync_key.pem \
-  build/app dist/RetroSync.sis </dev/null >build/py2sis.log 2>&1 || {
+  $EXTRAS build/app dist/RetroSync-app-only.sis </dev/null >build/py2sis.log 2>&1 || {
     echo "py2sis failed:"; tail -20 build/py2sis.log; exit 1; }
-echo "built dist/RetroSync.sis"
+grep "rscfix" build/py2sis.log || true
+
+# THE package: dist/RetroSync.sis = RetroSync + the Python for S60 1.4.5 runtime
+# (Nokia, Apache 2.0, embedded unmodified with its own UID, version and
+# signatures; the installer skips it if the same version is already installed).
+# dist/RetroSync-app-only.sis is the app alone, for phones that have Python.
+PYS60_SIS=${PYS60_SIS:-$(cd .. && pwd)/phone-installs/PythonForS60_1_4_5_3rdEd.sis}
+[ -f "$PYS60_SIS" ] || { echo "missing $PYS60_SIS (Python for S60 1.4.5 runtime, set PYS60_SIS)"; exit 1; }
+$PY "$ENS" mergesis --cert=cert/retrosync_cert.pem --privkey=cert/retrosync_key.pem \
+  dist/RetroSync-app-only.sis "$PYS60_SIS" dist/RetroSync.sis </dev/null >build/mergesis.log 2>&1 || {
+    cat build/mergesis.log; exit 1; }
+echo "built dist/RetroSync.sis (app + Python for S60 runtime)"
 
 # For the Python Script Shell: both files, side by side.
 cp retrosync.py rssync.py dist/
-(cd dist && sha256sum RetroSync.sis > SHA256SUMS.txt)
+(cd dist && sha256sum RetroSync.sis RetroSync-app-only.sis > SHA256SUMS.txt)
 ls -la dist

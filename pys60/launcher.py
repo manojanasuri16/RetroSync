@@ -7,7 +7,7 @@ import sys
 import os
 import appuifw
 
-UID = "e7a3d5c2"
+UID = "e7a3d5ca"
 
 
 def _log(msg):

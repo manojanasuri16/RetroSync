@@ -9,7 +9,7 @@ It is the same idea as [Syncthing](https://syncthing.org): a folder on two machi
 | **Phones** | Nokia S60 3rd Edition, FP1 and FP2 (N79, N82, N95, E71, E63, 6120, 6220 …) |
 | **Computer** | Linux, macOS or Windows with Python 3 (`retrosyncd.py`, one file, no dependencies) |
 | **Network** | Both on the same Wi-Fi. Server: TCP 8388, discovery: UDP 8389 |
-| **Install** | Phone: `RetroSync.sis` (needs Python for S60 1.4.5). Computer: copy one file |
+| **Install** | Phone: `RetroSync.sis` (includes Python for S60 1.4.5, one file). Computer: copy one file |
 | **Cost** | Nothing. No account, no cloud, no subscription |
 
 ![How it fits together](docs/diagram.svg)
@@ -35,7 +35,7 @@ It is the same idea as [Syncthing](https://syncthing.org): a folder on two machi
 ## Status
 
 - **Computer side:** the real daemon and the real phone engine are tested against each other, with real files and real sockets: `python3 tests/test_sync.py` → 29 tests, all passing (Python 3.14). They cover first sync, both-way changes, deletions on either side, conflicts, interrupted transfers resuming, wrong key/device refusal, path traversal, ignore rules and the three folder modes.
-- **Phone side:** the app builds into `RetroSync.sis` (24 KB) and passes a Python 2.2 syntax/API checker, which is what Python for S60 1.4.5 runs. **It has not been run on a phone yet** (there was no device at hand while writing it). If something goes wrong it says so on screen and writes the reason to `E:\retrosync_log.txt`.
+- **Phone side:** the app builds into `RetroSync.sis` (about 600 KB with Python for S60 included) and passes a Python 2.2 syntax/API checker, which is what Python for S60 1.4.5 runs. **It has not been run on a phone yet** (there was no device at hand while writing it). If something goes wrong it says so on screen and writes the reason to `E:\retrosync_log.txt`.
 
 ## What it does
 
@@ -68,7 +68,7 @@ RetroSync is a normal Python for S60 app, signed with its own certificate. It as
 
 Download from the **[latest release](https://github.com/manojanasuri16/RetroSync/releases/latest)**:
 
-- **`PythonForS60_1_4_5_3rdEd.sis`** — Nokia's Python for S60 1.4.5 runtime (unchanged). Install it **once**.
+- **`PythonForS60_1_4_5_3rdEd.sis`** — Nokia's Python for S60 1.4.5 runtime (unchanged). Already bundled inside `RetroSync.sis`; only needed separately with the app-only package.
 - **`RetroSync.sis`** — the app. Install it after Python.
 - `retrosync.py` + `rssync.py` — the same app as scripts, for the Python Script Shell.
 - `SHA256SUMS.txt` — checksums.
@@ -79,7 +79,7 @@ Download from the **[latest release](https://github.com/manojanasuri16/RetroSync
 2. Copy `PythonForS60_1_4_5_3rdEd.sis` and `RetroSync.sis` to the phone (USB mass storage, Bluetooth, or a card reader) and open them in **File manager**.
 3. Install **Python for S60** first. If it says *Certificate expired* (Nokia's certificate is old), set the phone's date to **2009**, install, then set the date back.
 4. Install **RetroSync**. It is self-signed, so accept the one *untrusted supplier* warning.
-5. **Install it on the same drive as Python for S60** (usually phone memory). Python apps look for their resource file on the drive Python is on; RetroSync therefore does not offer a memory-card install. The synced folders themselves can live anywhere, including the memory card.
+5. **Install it on phone memory or the memory card.** A small helper (`retrosync_rscfix.exe`) runs once during install and puts Python's resource file on the app's drive, so the app starts from either. This needs an unlocked phone (Open4All); if the install says access not granted, that is why. The synced folders can live anywhere.
 
 Releases also include `retrosync.py` + `rssync.py`, the same app as scripts, to run from the Python Script Shell (handy for watching an error directly).
 
