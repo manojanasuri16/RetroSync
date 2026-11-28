@@ -82,7 +82,7 @@ except:
     show_crash("imports")
     raise
 
-VERSION = u"1.0.3"
+VERSION = u"1.0.4"
 UID = "e7a3d5ca"
 
 BLUE = 0x146EDC

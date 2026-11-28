@@ -33,6 +33,16 @@ else:
     text_type = unicode
     binary_type = str
 
+# byte-string constants: Python 2.2 has no b"" literal
+if PY3:
+    EMPTY = bytes()
+    NL = "\n".encode("ascii")
+    CR = "\r".encode("ascii")
+else:
+    EMPTY = ""
+    NL = "\n"
+    CR = "\r"
+
 
 def to_bytes(s):
     if isinstance(s, binary_type):
@@ -294,7 +304,7 @@ class State(object):
 class Conn(object):
     def __init__(self, sock, timeout=60):
         self.sock = sock
-        self.buf = b""
+        self.buf = EMPTY
         try:
             sock.settimeout(timeout)
         except (AttributeError, socket.error):
@@ -302,11 +312,11 @@ class Conn(object):
 
     def readline(self):
         while 1:
-            i = self.buf.find(b"\n")
+            i = self.buf.find(NL)
             if i >= 0:
                 line = self.buf[:i]
                 self.buf = self.buf[i + 1:]
-                return to_text(line.rstrip(b"\r"))
+                return to_text(line.rstrip(CR))
             data = self.sock.recv(4096)
             if not data:
                 if not self.buf:

@@ -11,6 +11,10 @@ def check(path):
     src = open(path, encoding="utf-8").read()
     tree = ast.parse(src, path)
     issues = []
+    import io, tokenize, re
+    for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+        if tok.type == tokenize.STRING and re.match(r"(?i)(b|br|rb|f|fr|rf)['\"]", tok.string):
+            issues.append("%s:%d: bytes/f-string literal prefix not in Python 2.2" % (path, tok.start[0]))
 
     def bad(node, msg):
         issues.append("%s:%d: %s" % (path, getattr(node, "lineno", 0), msg))
