@@ -1,0 +1,18 @@
+# Ignore these in the synced folders themselves (both sides use this list)
+Thumbs.db
+desktop.ini
+.DS_Store
+*.tmp
+*.rssync-part*
+
+# Build output and local toolchain
+pys60/build/
+pys60/dist/
+pys60/cert/
+tools/mamba/
+tools/ensymble/
+phone-installs/
+__pycache__/
+*.pyc
+*.log
+retrosyncd.conf

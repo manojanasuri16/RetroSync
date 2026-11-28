@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300">
+  <rect width="760" height="300" fill="#ffffff"/>
+  <style>
+    .t { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; fill: #202020; }
+    .h { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; fill: #ffffff; font-weight: bold; }
+    .s { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; fill: #5b6b80; font-size: 13px; }
+    .b { font-family: -apple-system, Segoe UI, Helvetica, Arial, sans-serif; fill: #146EDC; font-size: 13px; }
+  </style>
+
+  <rect x="30" y="60" width="180" height="120" rx="10" fill="#EEF3FA" stroke="#146EDC" stroke-width="2"/>
+  <rect x="30" y="60" width="180" height="30" rx="10" fill="#146EDC"/>
+  <text class="h" x="46" y="81" font-size="14">Nokia N79 / N82</text>
+  <text class="t" x="46" y="112" font-size="13">RetroSync app</text>
+  <text class="s" x="46" y="132">Python for S60 1.4.5</text>
+  <text class="s" x="46" y="150">E:\RetroSync\photos</text>
+  <text class="s" x="46" y="168">state, trash, log</text>
+
+  <rect x="290" y="60" width="180" height="120" rx="10" fill="#EEF3FA" stroke="#146EDC" stroke-width="2"/>
+  <rect x="290" y="60" width="180" height="30" rx="10" fill="#146EDC"/>
+  <text class="h" x="306" y="81" font-size="14">Your computer</text>
+  <text class="t" x="306" y="112" font-size="13">retrosyncd.py</text>
+  <text class="s" x="306" y="132">Python 3, one file</text>
+  <text class="s" x="306" y="150">~/phone/photos</text>
+  <text class="s" x="306" y="168">versions, trash, parts</text>
+
+  <rect x="550" y="60" width="180" height="120" rx="10" fill="#F6F8FB" stroke="#9AA9BC" stroke-width="2"/>
+  <rect x="550" y="60" width="180" height="30" rx="10" fill="#5b6b80"/>
+  <text class="h" x="566" y="81" font-size="14">Syncthing (optional)</text>
+  <text class="t" x="566" y="112" font-size="13">same folder, shared</text>
+  <text class="s" x="566" y="132">laptop, NAS, Android</text>
+  <text class="s" x="566" y="150">block-level sync</text>
+  <text class="s" x="566" y="168">on_sync rescans it</text>
+
+  <line x1="210" y1="120" x2="288" y2="120" stroke="#146EDC" stroke-width="3"/>
+  <polygon points="288,113 302,120 288,127" fill="#146EDC"/>
+  <line x1="288" y1="132" x2="212" y2="132" stroke="#146EDC" stroke-width="3"/>
+  <polygon points="212,125 198,132 212,139" fill="#146EDC"/>
+  <text class="b" x="214" y="112" font-size="12">RS/1 over Wi-Fi</text>
+  <text class="b" x="214" y="150" font-size="12">8388 / 8389</text>
+
+  <line x1="470" y1="120" x2="548" y2="120" stroke="#9AA9BC" stroke-width="3" stroke-dasharray="6 4"/>
+  <polygon points="548,113 562,120 548,127" fill="#9AA9BC"/>
+  <text class="s" x="474" y="110" font-size="12">same folder</text>
+
+  <text class="s" x="30" y="230" font-size="13">The phone syncs with the computer in both directions.</text>
+  <text class="s" x="30" y="252" font-size="13">If that computer folder is also a Syncthing folder, the phone's files reach every other Syncthing device.</text>
+  <text class="s" x="30" y="274" font-size="13">Deletions go to a trash folder and overwritten files to a versions folder — on the computer side, nothing is lost.</text>
+</svg>
