@@ -1,0 +1,351 @@
+--- a/lib/identify.c
++++ b/lib/identify.c
+@@ -100,8 +100,12 @@
+ static void perspective_map(const quirc_float_t *c,
+ 			    quirc_float_t u, quirc_float_t v, struct quirc_point *ret)
+ {
+-	quirc_float_t den = (quirc_float_t)1 / (c[6]*u + c[7]*v + (quirc_float_t)1.0);
+-	quirc_float_t x = (c[0]*u + c[1]*v + c[2]) * den;
++	quirc_float_t den;
++	quirc_float_t x;
++
++	QUIRC_PROF(0);
++	den = (quirc_float_t)1 / (c[6]*u + c[7]*v + (quirc_float_t)1.0);
++	x = (c[0]*u + c[1]*v + c[2]) * den;
+ 	quirc_float_t y = (c[3]*u + c[4]*v + c[5]) * den;
+ 
+ 	ret->x = (int) rint(x);
+@@ -288,51 +292,58 @@
+  * Adaptive thresholding
+  */
+ 
++/* RetroSync patch: Otsu in integers only (the phone has no FPU). The
++ * between-class variance m1m2^2 * q1 * q2 is computed with the means in
++ * 1/256 steps and q1 * q2 scaled down to 30 bits, so it fits 64 bits; the
++ * threshold is the same as upstream's except for near-ties. */
+ static uint8_t otsu(const struct quirc *q)
+ {
+-	size_t num_pixels = quirc_pixel_count(q);
++	const unsigned int num_pixels = (unsigned int)quirc_pixel_count(q);
++	unsigned int histogram[UINT8_MAX + 1];
++	unsigned long long sum = 0;
++	unsigned long long sumB = 0;
++	unsigned long long best = 0;
++	unsigned long long nn;
++	unsigned int q1 = 0;
++	unsigned int i;
++	int shift = 0;
++	uint8_t threshold = 0;
++	const uint8_t *ptr = q->image;
++	unsigned int length = num_pixels;
+ 
+-	// Calculate histogram
+-	size_t histogram[UINT8_MAX + 1];
+ 	(void)memset(histogram, 0, sizeof(histogram));
+-	uint8_t* ptr = q->image;
+-	size_t length = num_pixels;
+-	while (length--) {
+-		uint8_t value = *ptr++;
+-		histogram[value]++;
+-	}
++	while (length--)
++		histogram[*ptr++]++;
+ 
+-	// Calculate weighted sum of histogram values
+-	quirc_float_t sum = (quirc_float_t)0;
+-	unsigned int i = 0;
+-	for (i = 0; i <= UINT8_MAX; ++i) {
+-		sum += (quirc_float_t)i * histogram[i];
+-	}
++	for (i = 0; i <= UINT8_MAX; ++i)
++		sum += (unsigned long long)i * histogram[i];
++
++	/* q1 * q2 <= num_pixels^2 / 4: shift it down to 30 bits */
++	nn = (unsigned long long)num_pixels * num_pixels / 4;
++	while ((nn >> shift) >= (1ULL << 30))
++		shift++;
+ 
+-	// Compute threshold
+-	quirc_float_t sumB = (quirc_float_t)0;
+-	size_t q1 = 0;
+-	quirc_float_t max = (quirc_float_t)0;
+-	uint8_t threshold = 0;
+ 	for (i = 0; i <= UINT8_MAX; ++i) {
+-		// Weighted background
++		unsigned int q2;
++		long long m1, m2, d;
++		unsigned long long w, variance;
++
+ 		q1 += histogram[i];
+ 		if (q1 == 0)
+ 			continue;
+-
+-		// Weighted foreground
+-		const size_t q2 = num_pixels - q1;
++		q2 = num_pixels - q1;
+ 		if (q2 == 0)
+ 			break;
+ 
+-		sumB += (quirc_float_t)i * histogram[i];
+-		const quirc_float_t m1 = sumB / q1;
+-		const quirc_float_t m2 = (sum - sumB) / q2;
+-		const quirc_float_t m1m2 = m1 - m2;
+-		const quirc_float_t variance = m1m2 * m1m2 * q1 * q2;
+-		if (variance >= max) {
++		sumB += (unsigned long long)i * histogram[i];
++		m1 = (long long)((sumB << 8) / q1);
++		m2 = (long long)(((sum - sumB) << 8) / q2);
++		d = m1 - m2;
++		w = ((unsigned long long)q1 * q2) >> shift;
++		variance = (unsigned long long)(d * d) * w;
++		if (variance >= best) {
+ 			threshold = i;
+-			max = variance;
++			best = variance;
+ 		}
+ 	}
+ 
+@@ -706,12 +717,96 @@
+ 	return q->pixels[p.y * q->w + p.x] ? 1 : -1;
+ }
+ 
+-static int fitness_cell(const struct quirc *q, int index, int x, int y)
++/* RetroSync patch: the fitness tests below map about 150 000 points per
++ * candidate grid (5 passes x 16 jiggles x ~200 cells x 9 samples). With
++ * software floating point (the phone has no FPU) that took seconds, so the
++ * perspective is evaluated in fixed point there: one 32-bit division per
++ * point and 64-bit integer multiplies. Cell coordinates are in 1/1024
++ * module (u, v), c0 c1 c3 c4 in 1/65536 pixel, c2 c5 in 1/1024 pixel and
++ * c6 c7 in 2^-30. A transform outside those ranges uses the float code.
++ * Within a cell the result is the float one rounded the same way, give or
++ * take 0.01 pixel. */
++typedef long long qfix_t;
++
++struct pfix {
++	int ok;
++	int a[8];
++};
++
++static int pfix_in(quirc_float_t v, quirc_float_t lim)
++{
++	return v > -lim && v < lim;	/* false for NaN too */
++}
++
++static void pfix_setup(struct pfix *pf, const quirc_float_t *c)
++{
++	pf->ok = 0;
++	if (!pfix_in(c[0], 32000) || !pfix_in(c[1], 32000) ||
++	    !pfix_in(c[3], 32000) || !pfix_in(c[4], 32000) ||
++	    !pfix_in(c[2], 2000000) || !pfix_in(c[5], 2000000) ||
++	    !pfix_in(c[6], (quirc_float_t)1.9) || !pfix_in(c[7], (quirc_float_t)1.9))
++		return;
++	pf->a[0] = (int)(c[0] * (quirc_float_t)65536.0);
++	pf->a[1] = (int)(c[1] * (quirc_float_t)65536.0);
++	pf->a[2] = (int)(c[2] * (quirc_float_t)1024.0);
++	pf->a[3] = (int)(c[3] * (quirc_float_t)65536.0);
++	pf->a[4] = (int)(c[4] * (quirc_float_t)65536.0);
++	pf->a[5] = (int)(c[5] * (quirc_float_t)1024.0);
++	pf->a[6] = (int)(c[6] * (quirc_float_t)1073741824.0);
++	pf->a[7] = (int)(c[7] * (quirc_float_t)1073741824.0);
++	pf->ok = 1;
++}
++
++/* u, v in 1/1024 module; 0 when the point is behind or too far away */
++static int pfix_map(const struct pfix *pf, int u, int v, struct quirc_point *ret)
++{
++	const qfix_t one = (qfix_t)1 << 40;
++	qfix_t d = (qfix_t)pf->a[6] * u + (qfix_t)pf->a[7] * v + one;	/* 2^-40 */
++	qfix_t d15 = d >> 25;						/* 2^-15 */
++	qfix_t x, y;
++	unsigned int inv;
++
++	QUIRC_PROF(1);
++	/* denominator 0.25 .. 512: anything else is a degenerate fit */
++	if (d15 < 8192 || d15 >= (1 << 24))
++		return 0;
++	inv = 0x7fffffffu / (unsigned int)d15;				/* 2^-16 */
++	x = (qfix_t)pf->a[0] * u + (qfix_t)pf->a[1] * v + (qfix_t)pf->a[2] * 65536;
++	y = (qfix_t)pf->a[3] * u + (qfix_t)pf->a[4] * v + (qfix_t)pf->a[5] * 65536;
++	/* x, y in 2^-26 pixel; times inv: 2^-42 */
++	ret->x = (int)((x * inv + ((qfix_t)1 << 41)) >> 42);
++	ret->y = (int)((y * inv + ((qfix_t)1 << 41)) >> 42);
++	return 1;
++}
++
++static int fitness_cell(const struct quirc *q, const struct pfix *pf,
++			int index, int x, int y)
+ {
+ 	const struct quirc_grid *qr = &q->grids[index];
+ 	int score = 0;
+ 	int u, v;
+ 
++	if (pf && pf->ok) {
++		static const int offs[] = {307, 512, 717};	/* 0.3 0.5 0.7 */
++
++		for (v = 0; v < 3; v++)
++			for (u = 0; u < 3; u++) {
++				struct quirc_point p;
++
++				if (!pfix_map(pf, x * 1024 + offs[u],
++					      y * 1024 + offs[v], &p))
++					continue;
++				if (p.y < 0 || p.y >= q->h || p.x < 0 || p.x >= q->w)
++					continue;
++
++				if (q->pixels[p.y * q->w + p.x])
++					score++;
++				else
++					score--;
++			}
++		return score;
++	}
++
+ 	for (v = 0; v < 3; v++)
+ 		for (u = 0; u < 3; u++) {
+ 			static const quirc_float_t offsets[] = {0.3, 0.5, 0.7};
+@@ -731,38 +826,40 @@
+ 	return score;
+ }
+ 
+-static int fitness_ring(const struct quirc *q, int index, int cx, int cy,
+-			int radius)
++static int fitness_ring(const struct quirc *q, const struct pfix *pf,
++			int index, int cx, int cy, int radius)
+ {
+ 	int i;
+ 	int score = 0;
+ 
+ 	for (i = 0; i < radius * 2; i++) {
+-		score += fitness_cell(q, index, cx - radius + i, cy - radius);
+-		score += fitness_cell(q, index, cx - radius, cy + radius - i);
+-		score += fitness_cell(q, index, cx + radius, cy - radius + i);
+-		score += fitness_cell(q, index, cx + radius - i, cy + radius);
++		score += fitness_cell(q, pf, index, cx - radius + i, cy - radius);
++		score += fitness_cell(q, pf, index, cx - radius, cy + radius - i);
++		score += fitness_cell(q, pf, index, cx + radius, cy - radius + i);
++		score += fitness_cell(q, pf, index, cx + radius - i, cy + radius);
+ 	}
+ 
+ 	return score;
+ }
+ 
+-static int fitness_apat(const struct quirc *q, int index, int cx, int cy)
++static int fitness_apat(const struct quirc *q, const struct pfix *pf,
++			int index, int cx, int cy)
+ {
+-	return fitness_cell(q, index, cx, cy) -
+-		fitness_ring(q, index, cx, cy, 1) +
+-		fitness_ring(q, index, cx, cy, 2);
++	return fitness_cell(q, pf, index, cx, cy) -
++		fitness_ring(q, pf, index, cx, cy, 1) +
++		fitness_ring(q, pf, index, cx, cy, 2);
+ }
+ 
+-static int fitness_capstone(const struct quirc *q, int index, int x, int y)
++static int fitness_capstone(const struct quirc *q, const struct pfix *pf,
++			    int index, int x, int y)
+ {
+ 	x += 3;
+ 	y += 3;
+ 
+-	return fitness_cell(q, index, x, y) +
+-		fitness_ring(q, index, x, y, 1) -
+-		fitness_ring(q, index, x, y, 2) +
+-		fitness_ring(q, index, x, y, 3);
++	return fitness_cell(q, pf, index, x, y) +
++		fitness_ring(q, pf, index, x, y, 1) -
++		fitness_ring(q, pf, index, x, y, 2) +
++		fitness_ring(q, pf, index, x, y, 3);
+ }
+ 
+ /* Compute a fitness score for the currently configured perspective
+@@ -777,19 +874,29 @@
+ 	int score = 0;
+ 	int i, j;
+ 	int ap_count;
++	struct pfix fix;
++	const struct pfix *pf = NULL;
++
++	QUIRC_PROF(2);
++#ifdef QUIRC_FIXED_FITNESS
++	pfix_setup(&fix, qr->c);
++	pf = &fix;
++#else
++	(void)fix;
++#endif
+ 
+ 	/* Check the timing pattern */
+ 	for (i = 0; i < qr->grid_size - 14; i++) {
+ 		int expect = (i & 1) ? 1 : -1;
+ 
+-		score += fitness_cell(q, index, i + 7, 6) * expect;
+-		score += fitness_cell(q, index, 6, i + 7) * expect;
++		score += fitness_cell(q, pf, index, i + 7, 6) * expect;
++		score += fitness_cell(q, pf, index, 6, i + 7) * expect;
+ 	}
+ 
+ 	/* Check capstones */
+-	score += fitness_capstone(q, index, 0, 0);
+-	score += fitness_capstone(q, index, qr->grid_size - 7, 0);
+-	score += fitness_capstone(q, index, 0, qr->grid_size - 7);
++	score += fitness_capstone(q, pf, index, 0, 0);
++	score += fitness_capstone(q, pf, index, qr->grid_size - 7, 0);
++	score += fitness_capstone(q, pf, index, 0, qr->grid_size - 7);
+ 
+ 	if (version < 0 || version > QUIRC_MAX_VERSION)
+ 		return score;
+@@ -800,13 +907,13 @@
+ 		ap_count++;
+ 
+ 	for (i = 1; i + 1 < ap_count; i++) {
+-		score += fitness_apat(q, index, 6, info->apat[i]);
+-		score += fitness_apat(q, index, info->apat[i], 6);
++		score += fitness_apat(q, pf, index, 6, info->apat[i]);
++		score += fitness_apat(q, pf, index, info->apat[i], 6);
+ 	}
+ 
+ 	for (i = 1; i < ap_count; i++)
+ 		for (j = 1; j < ap_count; j++)
+-			score += fitness_apat(q, index,
++			score += fitness_apat(q, pf, index,
+ 					info->apat[i], info->apat[j]);
+ 
+ 	return score;
+@@ -932,6 +1039,7 @@
+ 	}
+ 
+ 	/* Record the grid and its components */
++	QUIRC_PROF(3);
+ 	qr_index = q->num_grids;
+ 	qr = &q->grids[q->num_grids++];
+ 
+--- a/lib/quirc_internal.h
++++ b/lib/quirc_internal.h
+@@ -31,11 +31,27 @@
+ #ifndef QUIRC_MAX_REGIONS
+ #define QUIRC_MAX_REGIONS	254
+ #endif
++/* RetroSync patch: both can be lowered from the command line (each grid
++ * costs a perspective fit, the expensive part on a phone without an FPU) */
++#ifndef QUIRC_MAX_CAPSTONES
+ #define QUIRC_MAX_CAPSTONES	32
++#endif
++#ifndef QUIRC_MAX_GRIDS
+ #define QUIRC_MAX_GRIDS		(QUIRC_MAX_CAPSTONES * 2)
++#endif
+ 
+ #define QUIRC_PERSPECTIVE_PARAMS	8
+ 
++/* RetroSync patch: operation counters for the PC benchmark (tests only;
++ * 0 float perspective maps, 1 fixed-point maps, 2 fitness evaluations,
++ * 3 grids fitted) */
++#ifdef RS_QR_PROFILE
++extern unsigned long rs_qr_prof[4];
++#define QUIRC_PROF(i)	(rs_qr_prof[(i)]++)
++#else
++#define QUIRC_PROF(i)	((void)0)
++#endif
++
+ #if QUIRC_MAX_REGIONS < UINT8_MAX
+ #define QUIRC_PIXEL_ALIAS_IMAGE	1
+ typedef uint8_t quirc_pixel_t;

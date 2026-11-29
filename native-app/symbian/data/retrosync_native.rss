@@ -1,0 +1,355 @@
+// RetroSync native: application resources (menus, softkeys, setting pages,
+// queries). One language (English), no .rls files.
+
+NAME RSNA
+
+#include <eikon.rh>
+#include <eikon.rsg>
+#include <avkon.rh>
+#include <avkon.rsg>
+#include <avkon.mbg>
+#include <appinfo.rh>
+#include "retrosync_native.hrh"
+
+RESOURCE RSS_SIGNATURE { }
+
+RESOURCE TBUF r_default_document_name { buf = ""; }
+
+RESOURCE EIK_APP_INFO
+    {
+    menubar = r_rs_main_menubar;
+    cba = R_AVKON_SOFTKEYS_OPTIONS_EXIT;
+    }
+
+RESOURCE LOCALISABLE_APP_INFO r_rs_localisable_app_info
+    {
+    short_caption = "RetroSync N";
+    caption_and_icon = CAPTION_AND_ICON_INFO
+        {
+        caption = "RetroSync";
+        number_of_icons = 1;
+        icon_file = "\\resource\\apps\\retrosync_native_aif.mif";
+        };
+    }
+
+// ---- softkeys while a sync runs: Options / Stop
+
+RESOURCE CBA r_rs_cba_options_stop
+    {
+    buttons =
+        {
+        CBA_BUTTON { id = EAknSoftkeyOptions; txt = "Options"; },
+        CBA_BUTTON { id = ERsCmdStop; txt = "Stop"; }
+        };
+    }
+
+// ---- main screen
+
+RESOURCE MENU_BAR r_rs_main_menubar
+    {
+    titles = { MENU_TITLE { menu_pane = r_rs_main_menu; } };
+    }
+
+RESOURCE MENU_PANE r_rs_main_menu
+    {
+    items =
+        {
+        MENU_ITEM { command = ERsCmdScanQr; txt = "Scan QR to pair"; },
+        MENU_ITEM { command = ERsCmdSyncAll; txt = "Sync all now"; },
+        MENU_ITEM { command = ERsCmdSyncFolder; txt = "Sync this folder"; },
+        MENU_ITEM { command = ERsCmdStop; txt = "Stop syncing"; },
+        MENU_ITEM { command = ERsCmdAddCommon; txt = "Add common folders"; },
+        MENU_ITEM { command = ERsCmdAddFolder; txt = "Add folder"; },
+        MENU_ITEM { command = ERsCmdEditFolder; txt = "Edit folder"; },
+        MENU_ITEM { command = ERsCmdRemoveFolder; txt = "Remove folder"; },
+        MENU_ITEM { command = ERsCmdPairing; txt = "Computer and pairing"; },
+        MENU_ITEM { command = ERsCmdSettings; txt = "Settings"; },
+        MENU_ITEM { command = ERsCmdLog; txt = "Log"; },
+        MENU_ITEM { command = ERsCmdAbout; txt = "About"; },
+        MENU_ITEM { command = EAknCmdExit; txt = "Exit"; }
+        };
+    }
+
+// ---- setting list screens
+
+RESOURCE MENU_BAR r_rs_pairing_menubar
+    {
+    titles = { MENU_TITLE { menu_pane = r_rs_pairing_menu; } };
+    }
+
+RESOURCE MENU_PANE r_rs_pairing_menu
+    {
+    items =
+        {
+        MENU_ITEM { command = ERsCmdScanQr; txt = "Scan QR to pair"; },
+        MENU_ITEM { command = ERsCmdChange; txt = "Change"; },
+        MENU_ITEM { command = ERsCmdFind; txt = "Find computer on Wi-Fi"; },
+        MENU_ITEM { command = ERsCmdTest; txt = "Test connection"; },
+        MENU_ITEM { command = ERsCmdForgetAp; txt = "Forget access point"; },
+        MENU_ITEM { command = ERsCmdBack; txt = "Back"; }
+        };
+    }
+
+RESOURCE MENU_BAR r_rs_settings_menubar
+    {
+    titles = { MENU_TITLE { menu_pane = r_rs_settings_menu; } };
+    }
+
+RESOURCE MENU_PANE r_rs_settings_menu
+    {
+    items =
+        {
+        MENU_ITEM { command = ERsCmdChange; txt = "Change"; },
+        MENU_ITEM { command = ERsCmdForgetHistory; txt = "Forget sync history"; },
+        MENU_ITEM { command = ERsCmdBack; txt = "Back"; }
+        };
+    }
+
+RESOURCE MENU_BAR r_rs_folder_menubar
+    {
+    titles = { MENU_TITLE { menu_pane = r_rs_folder_menu; } };
+    }
+
+RESOURCE MENU_PANE r_rs_folder_menu
+    {
+    items =
+        {
+        MENU_ITEM { command = ERsCmdChooseFolder; txt = "Choose phone folder"; },
+        MENU_ITEM { command = ERsCmdChange; txt = "Change"; },
+        MENU_ITEM { command = ERsCmdBack; txt = "Done"; }
+        };
+    }
+
+// ---- the folder browser
+
+RESOURCE MENU_BAR r_rs_browse_menubar
+    {
+    titles = { MENU_TITLE { menu_pane = r_rs_browse_menu; } };
+    }
+
+RESOURCE MENU_PANE r_rs_browse_menu
+    {
+    items =
+        {
+        MENU_ITEM { command = ERsCmdBrowseSelect; txt = "Use this folder"; },
+        MENU_ITEM { command = ERsCmdBrowseOpen; txt = "Open"; },
+        MENU_ITEM { command = ERsCmdBrowseUp; txt = "Up one level"; },
+        MENU_ITEM { command = ERsCmdBrowseType; txt = "Type the path"; },
+        MENU_ITEM { command = ERsCmdBrowseCancel; txt = "Cancel"; }
+        };
+    }
+
+RESOURCE DIALOG r_rs_path_query
+    {
+    flags = EGeneralQueryFlags;
+    buttons = R_AVKON_SOFTKEYS_OK_CANCEL;
+    items =
+        {
+        DLG_LINE
+            {
+            type = EAknCtQuery;
+            id = EGeneralQuery;
+            control = AVKON_DATA_QUERY
+                {
+                layout = EDataLayout;
+                label = "Folder on this phone";
+                control = EDWIN
+                    {
+                    width = 20;
+                    maxlength = RS_TEXT_MAX;
+                    lines = 3;
+                    default_case = EAknEditorLowerCase;
+                    avkon_flags = EAknEditorFlagNoT9 | EAknEditorFlagLatinInputModesOnly;
+                    };
+                };
+            }
+        };
+    }
+
+// ---- "Add common folders": tick the media folders to sync
+
+RESOURCE AVKON_MULTISELECTION_LIST_QUERY r_rs_common_query
+    {
+    flags = EGeneralQueryFlags;
+    softkeys = R_AVKON_SOFTKEYS_OK_CANCEL__MARK;
+    items =
+        {
+        AVKON_MULTISELECTION_LIST_QUERY_DLG_LINE
+            {
+            control = AVKON_LIST_QUERY_CONTROL
+                {
+                listtype = EAknCtSingleGraphicPopupMenuListBox;
+                listbox = AVKON_MULTISELECTION_LIST_QUERY_LIST { };
+                heading = "Send to the computer:";
+                };
+            }
+        };
+    }
+
+RESOURCE AVKON_SETTING_ITEM_LIST r_rs_setting_list
+    {
+    title = "RetroSync";
+    }
+
+RESOURCE AVKON_SETTING_PAGE r_rs_text_page
+    {
+    type = EEikCtEdwin;
+    editor_resource_id = r_rs_text_edwin;
+    }
+
+RESOURCE EDWIN r_rs_text_edwin
+    {
+    width = 20;
+    maxlength = RS_TEXT_MAX;
+    lines = 3;
+    // names, paths and keys: no capital first letter, no predictive text
+    default_case = EAknEditorLowerCase;
+    avkon_flags = EAknEditorFlagNoT9 | EAknEditorFlagLatinInputModesOnly;
+    }
+
+RESOURCE AVKON_SETTING_PAGE r_rs_port_page
+    {
+    type = EAknCtIntegerEdwin;
+    editor_resource_id = r_rs_port_edwin;
+    }
+
+RESOURCE AVKON_INTEGER_EDWIN r_rs_port_edwin
+    {
+    min = 1;
+    max = 65535;
+    }
+
+RESOURCE AVKON_SETTING_PAGE r_rs_interval_page
+    {
+    label = "Minutes (0 = off)";
+    type = EAknCtIntegerEdwin;
+    editor_resource_id = r_rs_interval_edwin;
+    }
+
+RESOURCE AVKON_INTEGER_EDWIN r_rs_interval_edwin
+    {
+    min = 0;
+    max = 1440;
+    }
+
+RESOURCE AVKON_SETTING_PAGE r_rs_popup_page
+    {
+    type = EAknCtPopupSettingList;
+    editor_resource_id = r_rs_popup_list;
+    }
+
+RESOURCE POPUP_SETTING_LIST r_rs_popup_list
+    {
+    flags = 0;
+    }
+
+RESOURCE AVKON_POPUP_SETTING_TEXTS r_rs_onoff_texts
+    {
+    setting_texts_resource = r_rs_onoff_array;
+    popped_up_texts_resource = r_rs_onoff_popped;
+    }
+
+RESOURCE ARRAY r_rs_onoff_array
+    {
+    items =
+        {
+        AVKON_ENUMERATED_TEXT { value = 1; text = "On"; },
+        AVKON_ENUMERATED_TEXT { value = 0; text = "Off"; }
+        };
+    }
+
+RESOURCE ARRAY r_rs_onoff_popped
+    {
+    items =
+        {
+        LBUF { txt = "On"; },
+        LBUF { txt = "Off"; }
+        };
+    }
+
+RESOURCE AVKON_POPUP_SETTING_TEXTS r_rs_chunk_texts
+    {
+    setting_texts_resource = r_rs_chunk_array;
+    popped_up_texts_resource = r_rs_chunk_popped;
+    }
+
+RESOURCE ARRAY r_rs_chunk_array
+    {
+    items =
+        {
+        AVKON_ENUMERATED_TEXT { value = 0; text = "16 KB"; },
+        AVKON_ENUMERATED_TEXT { value = 1; text = "32 KB"; },
+        AVKON_ENUMERATED_TEXT { value = 2; text = "64 KB"; }
+        };
+    }
+
+RESOURCE ARRAY r_rs_chunk_popped
+    {
+    items =
+        {
+        LBUF { txt = "16 KB"; },
+        LBUF { txt = "32 KB"; },
+        LBUF { txt = "64 KB"; }
+        };
+    }
+
+RESOURCE AVKON_POPUP_SETTING_TEXTS r_rs_mode_texts
+    {
+    setting_texts_resource = r_rs_mode_array;
+    popped_up_texts_resource = r_rs_mode_popped;
+    }
+
+RESOURCE ARRAY r_rs_mode_array
+    {
+    items =
+        {
+        AVKON_ENUMERATED_TEXT { value = 0; text = "Two-way"; },
+        AVKON_ENUMERATED_TEXT { value = 1; text = "Phone to computer (backup)"; },
+        AVKON_ENUMERATED_TEXT { value = 2; text = "Computer to phone"; }
+        };
+    }
+
+RESOURCE ARRAY r_rs_mode_popped
+    {
+    items =
+        {
+        LBUF { txt = "Two-way"; },
+        LBUF { txt = "Phone to computer (backup)"; },
+        LBUF { txt = "Computer to phone"; }
+        };
+    }
+
+// ---- dialogs
+
+RESOURCE DIALOG r_rs_confirm_query
+    {
+    flags = EGeneralQueryFlags;
+    buttons = R_AVKON_SOFTKEYS_YES_NO;
+    items =
+        {
+        DLG_LINE
+            {
+            type = EAknCtQuery;
+            id = EGeneralQuery;
+            control = AVKON_CONFIRMATION_QUERY { layout = EConfirmationQueryLayout; };
+            }
+        };
+    }
+
+RESOURCE AVKON_LIST_QUERY r_rs_list_query
+    {
+    flags = EGeneralQueryFlags;
+    softkeys = R_AVKON_SOFTKEYS_OK_CANCEL;
+    items =
+        {
+        AVKON_LIST_QUERY_DLG_LINE
+            {
+            control = AVKON_LIST_QUERY_CONTROL
+                {
+                listtype = EAknCtSinglePopupMenuListBox;
+                listbox = AVKON_LIST_QUERY_LIST { };
+                heading = "Use which computer?";
+                };
+            }
+        };
+    }

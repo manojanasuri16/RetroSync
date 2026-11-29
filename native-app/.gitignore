@@ -1,0 +1,4 @@
+# build output, local certificate
+build/
+dist/
+cert/

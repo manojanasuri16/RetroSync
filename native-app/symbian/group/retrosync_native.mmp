@@ -1,0 +1,59 @@
+// RetroSync native: Avkon app for S60 3rd Edition FP1 (N82) and FP2 (N79).
+// UID 0xE7A3D5CC (the Python RetroSync is 0xE7A3D5CA, so both install).
+TARGET          retrosync_native.exe
+TARGETTYPE      exe
+UID             0x100039CE 0xE7A3D5CC
+SECUREID        0xE7A3D5CC
+VENDORID        0
+CAPABILITY      NetworkServices LocalServices ReadUserData WriteUserData UserEnvironment
+EPOCSTACKSIZE   0x5000
+EPOCHEAPSIZE    0x10000 0x1000000
+
+// the portable sync engine (also built on the PC for the tests)
+SOURCEPATH      ..\..\engine
+SOURCE          rs_core.cpp
+SOURCE          rs_engine.cpp
+SOURCE          rs_config.cpp
+// choosing phone folders: path checks, automatic names, presets
+SOURCE          rs_folders.cpp
+// scan QR to pair: payload parser, frame conversion, quirc's C library shims
+SOURCE          qr_scan.cpp
+SOURCE          qr_libc.cpp
+
+SOURCEPATH      ..\src
+SOURCE          rsapp.cpp
+SOURCE          rsappui.cpp
+SOURCE          rsdashboard.cpp
+SOURCE          rssettings.cpp
+SOURCE          rsworker.cpp
+SOURCE          rsplatform.cpp
+SOURCE          rsqrscan.cpp
+SOURCE          rsbrowser.cpp
+
+SOURCEPATH      ..\data
+START RESOURCE  retrosync_native.rss
+HEADER
+TARGETPATH      \resource\apps
+END
+START RESOURCE  retrosync_native_reg.rss
+TARGETPATH      \private\10003a3f\import\apps
+END
+
+USERINCLUDE     ..\inc
+USERINCLUDE     ..\..\engine
+SYSTEMINCLUDE   \epoc32\include
+
+LIBRARY         euser.lib apparc.lib cone.lib eikcore.lib eikcoctl.lib eikctl.lib eikdlg.lib
+LIBRARY         avkon.lib efsrv.lib bafl.lib charconv.lib
+// skinned list icons (folder browser, Add common folders)
+LIBRARY         aknskins.lib aknicon.lib
+LIBRARY         esock.lib insock.lib commdb.lib
+LIBRARY         fbscli.lib bitgdi.lib gdi.lib ws32.lib egul.lib
+// the camera (UserEnvironment), only used while "Scan QR to pair" is open
+LIBRARY         ecam.lib
+// decode timing (nanokernel tick period) and JPEG stills (only when the
+// camera gives no bitmap stills); both in every S60 3rd ROM. The ECam
+// advanced settings (autofocus) are loaded at run time, not linked
+LIBRARY         hal.lib imageconversion.lib
+// quirc + glue, built by rsqrdecode.mmp
+STATICLIBRARY   rsqrdecode.lib

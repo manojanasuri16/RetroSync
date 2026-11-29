@@ -1,0 +1,1 @@
+-keep class com.manojanasuri16.retrosync.** { *; }

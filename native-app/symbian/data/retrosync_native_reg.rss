@@ -1,0 +1,15 @@
+// RetroSync native: application registration (\private\10003a3f\import\apps)
+#include <appinfo.rh>
+#include <retrosync_native.rsg>
+
+UID2 KUidAppRegistrationResourceFile
+UID3 0xE7A3D5CC
+
+RESOURCE APP_REGISTRATION_INFO
+    {
+    app_file = "retrosync_native";
+    localisable_resource_file = "\\resource\\apps\\retrosync_native";
+    localisable_resource_id = R_RS_LOCALISABLE_APP_INFO;
+    embeddability = KAppNotEmbeddable;
+    newfile = KAppDoesNotSupportNewFile;
+    }

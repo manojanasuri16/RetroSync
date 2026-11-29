@@ -20,6 +20,7 @@ It is the same idea as [Syncthing](https://syncthing.org): a folder on two machi
 - [What it does](#what-it-does)
 - [What it does not do](#what-it-does-not-do)
 - [Install on the phone](#install-on-the-phone)
+- [Android app](#android-app-no-computer-needed)
 - [Set up the computer](#set-up-the-computer)
 - [Using RetroSync](#using-retrosync)
 - [Syncthing](#syncthing)
@@ -82,6 +83,10 @@ Download from the **[latest release](https://github.com/manojanasuri16/RetroSync
 5. **Install it on phone memory or the memory card.** A small helper (`retrosync_rscfix.exe`) runs once during install and puts Python's resource file on the app's drive, so the app starts from either. This needs an unlocked phone (Open4All); if the install says access not granted, that is why. The synced folders can live anywhere.
 
 Releases also include `retrosync.py` + `rssync.py`, the same app as scripts, to run from the Python Script Shell (handy for watching an error directly).
+
+## Android app (no computer needed)
+
+An **Android phone can be the server** instead of a computer. Install `android/dist/RetroSync.apk`, tap *Start serving*, then tap *Pair a Nokia (QR)* and scan the code with RetroSync > Scan QR on each Nokia (N79, N82 ...), or type the address and pairing key (RetroSync > Add server). Several Nokias can sync with the one app, directly over the same Wi-Fi. Syncthing is not needed. As with the computer daemon, traffic is **not encrypted** (use a trusted Wi-Fi), and the Nokias only sync while their app is open. The computer daemon below stays as an alternative. See [android/README.md](android/README.md); tests: `python3 tests/test_sync_android.py`.
 
 ## Set up the computer
 

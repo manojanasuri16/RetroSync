@@ -17,3 +17,7 @@ __pycache__/
 *.log
 retrosyncd.conf
 native/out/
+android/dist/
+native-app/dist/
+native-app/build/
+native-app/cert/

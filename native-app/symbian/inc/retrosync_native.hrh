@@ -1,0 +1,56 @@
+// RetroSync native: command and setting ids (shared by .rss and .cpp)
+#ifndef RETROSYNC_NATIVE_HRH
+#define RETROSYNC_NATIVE_HRH
+
+enum TRsCommand
+    {
+    ERsCmdSyncAll = 0x6001,
+    ERsCmdSyncFolder,
+    ERsCmdStop,
+    ERsCmdAddFolder,
+    ERsCmdEditFolder,
+    ERsCmdRemoveFolder,
+    ERsCmdPairing,
+    ERsCmdFind,
+    ERsCmdTest,
+    ERsCmdSettings,
+    ERsCmdLog,
+    ERsCmdAbout,
+    ERsCmdChange,
+    ERsCmdBack,
+    ERsCmdForgetHistory,
+    ERsCmdForgetAp,
+    ERsCmdDeviceInfo,
+    ERsCmdScanQr,
+    ERsCmdAddCommon,
+    ERsCmdChooseFolder,
+    ERsCmdBrowseSelect,
+    ERsCmdBrowseOpen,
+    ERsCmdBrowseUp,
+    ERsCmdBrowseType,
+    ERsCmdBrowseCancel
+    };
+
+enum TRsSettingId
+    {
+    ERsSetServer = 1,
+    ERsSetPort,
+    ERsSetKey,
+    ERsSetName,
+    ERsSetDevice,
+    ERsSetAuto,
+    ERsSetInterval,
+    ERsSetChunk,
+    ERsSetFolderName,
+    ERsSetFolderLocal,
+    ERsSetFolderMode,
+    ERsSetFolderIgnores,
+    ERsSetFolderMirror
+    };
+
+#define RS_TEXT_MAX 200
+
+// "Phone to computer (backup)" in r_rs_mode_array (= RS_SENDONLY)
+#define RS_MODE_BACKUP 1
+
+#endif

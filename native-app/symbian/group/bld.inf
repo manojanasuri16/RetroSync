@@ -1,0 +1,6 @@
+PRJ_PLATFORMS
+GCCE
+
+PRJ_MMPFILES
+// rsqrdecode.lib (quirc, C99) is built by ../../build.sh before this, see there
+retrosync_native.mmp

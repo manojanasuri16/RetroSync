@@ -1,0 +1,46 @@
+--- a/lib/identify.c
++++ b/lib/identify.c
+@@ -1033,6 +1033,34 @@
+ 	}
+ }
+ 
++/* RetroSync patch: find a capstone's neighbours in an affine frame made
++ * from the averaged sides of the capstone, instead of extrapolating its
++ * 8-parameter perspective (fitted to four pixel-rounded corners) 4-6 times
++ * its own size: that extrapolation made slightly rotated codes fail the
++ * 0.2 slope/squareness tests below (see THIRD-PARTY.md). */
++static void capstone_affine_unmap(const struct quirc_capstone *cap,
++				  const struct quirc_point *in,
++				  quirc_float_t *u, quirc_float_t *v)
++{
++	const struct quirc_point *k = cap->corners;
++	quirc_float_t ux = (quirc_float_t)((k[1].x - k[0].x) + (k[2].x - k[3].x)) / (quirc_float_t)14.0;
++	quirc_float_t uy = (quirc_float_t)((k[1].y - k[0].y) + (k[2].y - k[3].y)) / (quirc_float_t)14.0;
++	quirc_float_t vx = (quirc_float_t)((k[3].x - k[0].x) + (k[2].x - k[1].x)) / (quirc_float_t)14.0;
++	quirc_float_t vy = (quirc_float_t)((k[3].y - k[0].y) + (k[2].y - k[1].y)) / (quirc_float_t)14.0;
++	quirc_float_t det = ux * vy - uy * vx;
++	quirc_float_t cx = (quirc_float_t)(k[0].x + k[1].x + k[2].x + k[3].x) / (quirc_float_t)4.0;
++	quirc_float_t cy = (quirc_float_t)(k[0].y + k[1].y + k[2].y + k[3].y) / (quirc_float_t)4.0;
++	quirc_float_t dx = (quirc_float_t)in->x - cx;
++	quirc_float_t dy = (quirc_float_t)in->y - cy;
++
++	if (det > (quirc_float_t)-1e-6 && det < (quirc_float_t)1e-6) {
++		*u = *v = (quirc_float_t)1e6;
++		return;
++	}
++	*u = (dx * vy - dy * vx) / det + (quirc_float_t)3.5;
++	*v = (ux * dy - uy * dx) / det + (quirc_float_t)3.5;
++}
++
+ static void test_grouping(struct quirc *q, unsigned int i)
+ {
+ 	struct quirc_capstone *c1 = &q->capstones[i];
+@@ -1053,7 +1081,7 @@
+ 		if (i == j)
+ 			continue;
+ 
+-		perspective_unmap(c1->c, &c2->center, &u, &v);
++		capstone_affine_unmap(c1, &c2->center, &u, &v);
+ 
+ 		u = fabs(u - (quirc_float_t)3.5);
+ 		v = fabs(v - (quirc_float_t)3.5);
