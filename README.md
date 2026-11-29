@@ -254,6 +254,10 @@ tools/setup.sh          downloads the packaging tools
 
 `protocol/PROTOCOL.md` describes RS/1 in full. In short: one TCP connection per folder; the phone says hello with its folder, device id and key; the computer sends its file list; the phone asks for files in 32 KB pieces, uploads in the same pieces, and says `COMMIT` when done. Paths are percent-encoded UTF-8 and validated on the computer, which refuses anything that would land outside the folder.
 
+## Reusable parts
+
+The portable C++ sync engine with the QR scanner (quirc), the Kotlin server engine, the RS/1 protocol spec and the test suites are published on their own as [rs1-sync-engine](https://github.com/manojanasuri16/rs1-sync-engine) (MIT). RetroSync is also listed on [RetroArchive](https://manojanasuri16.github.io/RetroArchive/apps/retrosync/).
+
 ## Credits
 
 - [Syncthing](https://github.com/syncthing/syncthing) for the model this follows, and [researchxxl/syncthing-android](https://github.com/researchxxl/syncthing-android) for showing what a phone sync client needs to feel like.
