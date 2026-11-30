@@ -77,18 +77,15 @@ $PY tools/py2sis_rscfix.py "$(dirname $ENS)" \
     echo "py2sis failed:"; tail -20 build/py2sis.log; exit 1; }
 grep "rscfix" build/py2sis.log || true
 
-# THE package: dist/RetroSync.sis = RetroSync + the Python for S60 1.4.5 runtime
-# (Nokia, Apache 2.0, embedded unmodified with its own UID, version and
-# signatures; the installer skips it if the same version is already installed).
-# dist/RetroSync-app-only.sis is the app alone, for phones that have Python.
-PYS60_SIS=${PYS60_SIS:-$(cd .. && pwd)/phone-installs/PythonForS60_1_4_5_3rdEd.sis}
-[ -f "$PYS60_SIS" ] || { echo "missing $PYS60_SIS (Python for S60 1.4.5 runtime, set PYS60_SIS)"; exit 1; }
-$PY "$ENS" mergesis --cert=cert/retrosync_cert.pem --privkey=cert/retrosync_key.pem \
-  dist/RetroSync-app-only.sis "$PYS60_SIS" dist/RetroSync.sis </dev/null >build/mergesis.log 2>&1 || {
-    cat build/mergesis.log; exit 1; }
-echo "built dist/RetroSync.sis (app + Python for S60 runtime)"
+# THE package: dist/RetroSync.sis = the app only. The Python for S60 1.4.5
+# runtime is NOT bundled (from 1.0.5): install it first from
+# https://manojanasuri16.github.io/RetroArchive/sdks/pys60-runtime/
+# py2sis declares a dependency on it (0x2000b1a0), so the installer warns if
+# it is missing.
+mv dist/RetroSync-app-only.sis dist/RetroSync.sis
+echo "built dist/RetroSync.sis (app only; needs Python for S60 1.4.5 installed)"
 
 # For the Python Script Shell: both files, side by side.
 cp retrosync.py rssync.py dist/
-(cd dist && sha256sum RetroSync.sis RetroSync-app-only.sis > SHA256SUMS.txt)
+(cd dist && sha256sum RetroSync.sis > SHA256SUMS.txt)
 ls -la dist
