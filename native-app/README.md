@@ -6,25 +6,35 @@ Android server), same RS/1 protocol (`../protocol/PROTOCOL.md`). It needs no
 Python for S60 runtime, starts at once, and keeps the screen responsive while
 it syncs.
 
-Targets: Nokia N82 (S60 3rd FP1, Symbian 9.2) and N79 (S60 3rd FP2, Symbian
-9.3), 240x320 portrait, keypad and softkeys. It can be installed next to the
-Python RetroSync: different UID, different exe and resource names, its own
-sync history.
+Targets: Nokia N82 (S60 3rd FP1, Symbian 9.2), N79 (S60 3rd FP2, Symbian 9.3)
+and the Nokia 808 PureView (Belle, 360x640 touch). One SIS: it is linked
+against the FP1 SDK (the shipped binary) and also built against the FP2 SDK
+as a check. Keypad and softkeys on N79/N82, touch on the 808. It can be
+installed next to the Python RetroSync: different UID, different exe and
+resource names, its own sync history.
 
-**1.0.7 UI (not seen on a phone):** dark theme. Home: status card, or a progress
-ring ("folder N of M") while syncing; folder tiles (state stripe, direction,
-last result; tap or OK opens the folder page); "+ Add folder"; a bottom
-Sync all now / Stop button. First run: a 3-step wizard (scan QR, choose
-folders, first sync). Folder page: status, Two-way / Backup / To phone
-control, fields, Remove / Sync this folder. "Computer and pairing" is one
-page with the timed-sync settings. The Android-delete question is a card
-with "Delete N files" / "Keep them". Keys: arrows move, OK acts.
+**Nokia 808: UNTESTED on hardware.** It compiles and links, and the engine
+is tested on the PC, but no 808 has run it. In particular the progress ring's
+arc direction (it is drawn with `DrawPie`, whose direction was worked out
+from the documentation) has not been seen on a real screen and may run the
+wrong way. The Python app (`../pys60/`) has no 808 work.
 
-**Nokia 808 PureView (Belle, 360x640 touch), 1.0.6, not tried on one:** same
-SIS. On the main screen a tap highlights, a tap on the highlighted card or
-folder does what OK does, a drag scrolls; menus, lists and softkeys are
-Avkon's own. "Add common folders" also offers `F:\` (memory card) media
-folders and `E:\DCIM` / `F:\DCIM` when they exist.
+**1.0.7 touch UI (not seen on a phone):** dark theme, drawn by hand.
+- Home: status card, or a progress ring ("folder N of M", or percent for one
+  folder) while syncing; folder tiles (state stripe, direction, last
+  result); "+ Add folder"; a bottom Sync all now / Stop button.
+- First run: a 3-step wizard (scan QR, choose folders, first sync).
+- Folder page (tap a tile): status, Two-way / Backup / To phone segmented
+  control, fields, switches, Remove / Sync this folder.
+- "Computer and pairing" is one page, with the timed-sync settings.
+- The Android-delete question is a card with "Delete N files" / "Keep them".
+- Tap / drag: a tap highlights, a tap on the highlighted card, tile or row
+  does what OK does (card and buttons act on one tap), a drag scrolls (pages
+  and home). Keys still work: arrows move, OK acts. Menus, lists and
+  softkeys are Avkon's own.
+- "Add common folders" (and the first-run wizard) also offers the 808's
+  `F:\` (memory card) media folders (`F:\Images`, `F:\Videos`, `F:\Music`,
+  `F:\Sounds`) and `E:\DCIM` / `F:\DCIM`, only where they exist.
 
 | | Python RetroSync | RetroSync Native |
 |---|---|---|
