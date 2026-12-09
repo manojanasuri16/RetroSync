@@ -29,6 +29,8 @@ SOURCE          rsworker.cpp
 SOURCE          rsplatform.cpp
 SOURCE          rsqrscan.cpp
 SOURCE          rsbrowser.cpp
+SOURCE          rspage.cpp
+SOURCE          rscard.cpp
 
 SOURCEPATH      ..\data
 START RESOURCE  retrosync_native.rss

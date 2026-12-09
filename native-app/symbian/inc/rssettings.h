@@ -22,6 +22,8 @@ public:
     CRsSettingList(TKind aKind);
     void ConstructL(const TRect& aRect, MObjectProvider* aParent);
     void EditCurrentL();
+    void EditByIdL(TInt aId);             // as OK on that item (hidden list: the page drives it)
+    void SetModeL(TInt aMode);            // the folder page's segmented control
     TKind Kind() const { return iKind; }
 
     // pairing

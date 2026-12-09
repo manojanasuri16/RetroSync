@@ -23,6 +23,11 @@ void CRsSettingList::ConstructL(const TRect& aRect, MObjectProvider* aParent)
         AddTextL(ERsSetKey, _L("Pairing key (retrosyncd.py key)"), iKey);
         AddTextL(ERsSetDevice, _L("Device ID (as in retrosyncd.conf)"), iDevice);
         AddTextL(ERsSetName, _L("This phone's name"), iName);
+        // the computer page also holds the timed-sync settings
+        AddBinaryL(ERsSetAuto, _L("Sync when the app opens"), iAuto);
+        AddIntL(ERsSetInterval, _L("Sync every (minutes, 0 = off)"), iInterval,
+                R_RS_INTERVAL_PAGE);
+        AddEnumL(ERsSetChunk, _L("Transfer chunk size"), iChunkIdx, R_RS_CHUNK_TEXTS);
         }
     else if (iKind == ESettings)
         {
@@ -144,6 +149,27 @@ void CRsSettingList::ShowMirrorL()
         HandleChangeInItemArrayOrVisibilityL();
         DrawDeferred();
         }
+    }
+
+void CRsSettingList::EditByIdL(TInt aId)
+    {
+    CAknSettingItemArray* items = SettingItemArray();
+    for (TInt v = 0; v < ListBox()->Model()->NumberOfItems(); v++)
+        {
+        TInt i = items->ItemIndexFromVisibleIndex(v);
+        if (i >= 0 && items->At(i)->Identifier() == aId)
+            {
+            EditItemL(v, ETrue);
+            return;
+            }
+        }
+    }
+
+void CRsSettingList::SetModeL(TInt aMode)
+    {
+    iMode = aMode;
+    LoadSettingsL();
+    ShowMirrorL();
     }
 
 void CRsSettingList::EditCurrentL()

@@ -10,10 +10,12 @@
 #include "rsworker.h"
 #include "rsqrscan.h"
 #include "rsbrowser.h"
+#include "rspage.h"
 
 const TUid KUidRetroSyncNative = { 0xE7A3D5CC };
 
 class CRsSymbianPlatform;
+class CRsCardDialog;
 class RsConfig;
 
 class CRsApplication : public CAknApplication
@@ -41,7 +43,7 @@ struct TRsLast
 
 class CRsAppUi : public CAknAppUi, public MRsDashObserver, public MRsWorkerObserver,
                  public MRsQrScanObserver, public MRsBrowserObserver,
-                 public MRsFolderEditObserver
+                 public MRsFolderEditObserver, public MRsPageObserver
     {
 public:
     void ConstructL();
@@ -55,6 +57,11 @@ private:
     void HandleForegroundEventL(TBool aForeground);
     // observers
     void DashActivateL(TInt aFocus);
+    void PageActivateL(TInt aId);
+    void PageSegmentL(TInt aIndex);
+    void RefreshPageL();
+    void DropList();
+    TBool CardL(const TDesC& aTitle, const TDesC& aBody, const TDesC& aYes, const TDesC& aNo);
     void WorkerDoneL();
     void QrScanDoneL(TInt aResult, const RsPairing* aPairing);
 
@@ -120,6 +127,8 @@ private:
     RsConfig* iCfg;
     CRsDashboard* iDash;
     CRsSettingList* iList;
+    CRsPage* iPage;
+    CRsCardDialog* iCard;
     CRsQrScanView* iScan;
     CRsFolderBrowser* iBrowser;
     CAsyncCallBack* iBrowseCb;

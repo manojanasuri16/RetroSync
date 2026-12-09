@@ -178,7 +178,7 @@ void CRsFolderBrowser::ShowDrivesL(TInt aFocusDrive)
             t.AppendNum((TInt)KIconCard);
             t.Append('\t');
             t.Append(letter);
-            t.Append(info.iDriveAtt & KDriveAttRemovable ? _L(": Memory card") : _L(": Drive"));
+            t.Append(info.iDriveAtt & KDriveAttRemovable ? _L(": Memory card") : _L(": Mass memory"));
             }
         if (d == aFocusDrive)
             focus = iItems->Count();

@@ -11,6 +11,21 @@ Targets: Nokia N82 (S60 3rd FP1, Symbian 9.2) and N79 (S60 3rd FP2, Symbian
 Python RetroSync: different UID, different exe and resource names, its own
 sync history.
 
+**1.0.7 UI (not seen on a phone):** dark theme. Home: status card, or a progress
+ring ("folder N of M") while syncing; folder tiles (state stripe, direction,
+last result; tap or OK opens the folder page); "+ Add folder"; a bottom
+Sync all now / Stop button. First run: a 3-step wizard (scan QR, choose
+folders, first sync). Folder page: status, Two-way / Backup / To phone
+control, fields, Remove / Sync this folder. "Computer and pairing" is one
+page with the timed-sync settings. The Android-delete question is a card
+with "Delete N files" / "Keep them". Keys: arrows move, OK acts.
+
+**Nokia 808 PureView (Belle, 360x640 touch), 1.0.6, not tried on one:** same
+SIS. On the main screen a tap highlights, a tap on the highlighted card or
+folder does what OK does, a drag scrolls; menus, lists and softkeys are
+Avkon's own. "Add common folders" also offers `F:\` (memory card) media
+folders and `E:\DCIM` / `F:\DCIM` when they exist.
+
 | | Python RetroSync | RetroSync Native |
 |---|---|---|
 | Package | `pys60/dist/RetroSync.sis` | `native-app/dist/RetroSync.sis` |

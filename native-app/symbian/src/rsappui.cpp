@@ -25,6 +25,7 @@
 
 #include "retrosync_native.hrh"
 #include "rsplatform.h"
+#include "rscard.h"
 #include "rs_folders.h"
 
 _LIT(KAppTitle, "RetroSync");
@@ -121,11 +122,12 @@ CRsAppUi::~CRsAppUi()
         iBrowser = 0;
         }
     delete iBrowseCb;
-    if (iList)
+    if (iPage)
         {
-        RemoveFromStack(iList);
-        delete iList;
+        RemoveFromStack(iPage);
+        delete iPage;
         }
+    delete iList;
     if (iDash)
         {
         RemoveFromStack(iDash);
@@ -266,20 +268,23 @@ void CRsAppUi::IdleCard()
     TBuf<120> a, b, c;
     if (iCfg->server.Empty() || iCfg->key.Empty())
         {
-        iDash->SetCard(ERsCardIdle, _L("Pair with a computer"),
-                       _L("OK: Scan QR to pair"),
+        iDash->SetCard(ERsCardIdle, _L("Pair with your computer"),
+                       _L("Show the pairing QR code on the Android RetroSync or the "
+                          "computer."),
                        _L("Or type it: Options > Computer and pairing"), -1);
+        iDash->SetWizard(1, _L("Scan QR to pair"));
         return;
         }
     if (iCfg->folders.Count() == 0)
         {
         iDash->SetCard(ERsCardIdle, _L("Choose folders to sync"),
-                       _L("OK: pick photos, videos..."), _L("Or Options > Add folder"), -1);
+                       _L("Pick photos, videos, music..."), _L("Or Options > Add folder"), -1);
+        iDash->SetWizard(2, _L("Choose folders"));
         return;
         }
     if (iLastTitle.Length())
         {
-        iDash->SetCard(iLastKind, iLastTitle, iLastLine, _L("OK: sync again"), -1);
+        iDash->SetCard(iLastKind, iLastTitle, iLastLine, KNullDesC, -1);
         return;
         }
     TBuf<100> srv;
@@ -293,7 +298,12 @@ void CRsAppUi::IdleCard()
         b.Append(_L(" "));
         }
     b.Append(srv.Left(b.MaxLength() - b.Length()));
-    iDash->SetCard(ERsCardIdle, _L("Ready to sync"), b, _L("OK: sync all folders"), -1);
+    iDash->SetCard(ERsCardIdle, _L("Ready to sync"), b, KNullDesC, -1);
+    if (iLast.Count() == 0)
+        {
+        iDash->SetCard(ERsCardIdle, _L("Ready for the first sync"), b, KNullDesC, -1);
+        iDash->SetWizard(3, _L("Start first sync"));
+        }
     }
 
 void CRsAppUi::RefreshL()
@@ -354,6 +364,28 @@ void CRsAppUi::RefreshL()
 
 void CRsAppUi::DashActivateL(TInt aFocus)
     {
+    TInt n = iCfg->folders.Count();
+    if (aFocus == n + 2)                      // bottom button
+        {
+        if (iWorker->Busy())
+            HandleCommandL(ERsCmdStop);
+        else
+            StartSyncL(-1);
+        return;
+        }
+    if (aFocus == n + 1)                      // + Add folder
+        {
+        if (iWorker->Busy())
+            InfoL(_L("Wait for the sync to finish"));
+        else
+            HandleCommandL(ERsCmdAddFolder);
+        return;
+        }
+    if (aFocus >= 1 && aFocus <= n)           // a folder tile: its page
+        {
+        OpenListL(CRsSettingList::EFolder, aFocus - 1);
+        return;
+        }
     if (iWorker->Busy())
         {
         InfoL(_L("Syncing. Right softkey stops it."));
@@ -373,7 +405,7 @@ void CRsAppUi::DashActivateL(TInt aFocus)
             }
         return;
         }
-    StartSyncL(aFocus <= 0 ? -1 : aFocus - 1);
+    StartSyncL(-1);
     }
 
 // --------------------------------------------------------------------------
@@ -601,6 +633,8 @@ void CRsAppUi::Poll()
             }
         }
     iDash->SetCard(ERsCardBusy, title, l2, l3, prog);
+    if (sh.iJob == ERsJobSync && sh.iFolderCount > 0)
+        iDash->SetRing(p.iCurrent < 0 ? 0 : p.iCurrent, sh.iFolderCount, prog > 0 ? prog : 0);
     iDash->Tick();
     if (!iList)
         iDash->Refresh();
@@ -793,7 +827,22 @@ void CRsAppUi::MirrorPendingL(TBool aUnattended)
         else
             q.AppendFormat(_L("Delete %d files on this phone because they were deleted on "
                               "Android? They go to the trash folder."), p);
-        if (ConfirmL(q))
+        TBuf<48> yes, title(_L("Deleted on Android"));
+        if (p == 1)
+            yes.Copy(_L("Delete 1 file"));
+        else
+            yes.Format(_L("Delete %d files"), p);
+        TBuf<256> body;
+        if (p == 1)
+            body.Copy(_L("Delete 1 file on this phone because it was deleted on Android? It goes "
+                         "to the trash folder."));
+        else
+            body.Format(_L("Delete %d files on this phone because they were deleted on "
+                           "Android? They go to the trash folder."), p);
+        TBuf<300> full(un);
+        full.Append(_L(": "));
+        full.Append(body.Left(full.MaxLength() - full.Length()));
+        if (CardL(title, full, yes, _L("Keep them")))
             {
             folders[n] = fi;
             approve[n] = p;
@@ -829,6 +878,30 @@ void CRsAppUi::MirrorPendingL(TBool aUnattended)
             }
         StartJobL(ERsJobSync);
         }
+    }
+
+// a full-screen card with a verb button and a "keep" button; softkeys OK / Cancel answer too
+TBool CRsAppUi::CardL(const TDesC& aTitle, const TDesC& aBody, const TDesC& aYes,
+                      const TDesC& aNo)
+    {
+    if (iCard)
+        return EFalse;
+    CRsCardDialog* c = CRsCardDialog::NewL(ClientRect(), aTitle, aBody, aYes, aNo);
+    CleanupStack::PushL(c);
+    AddToStackL(c);
+    CleanupStack::Pop(c);
+    iCard = c;
+    SetCbaL(R_AVKON_SOFTKEYS_OK_CANCEL);
+    TBool r = EFalse;
+    TRAPD(err, r = c->RunL());
+    RemoveFromStack(c);
+    iCard = 0;
+    delete c;
+    SetCbaL(iList ? R_AVKON_SOFTKEYS_OPTIONS_BACK :
+            (iWorker->Busy() ? R_RS_CBA_OPTIONS_STOP : R_AVKON_SOFTKEYS_OPTIONS_EXIT));
+    if (err != KErrNone)
+        return EFalse;
+    return r;
     }
 
 void CRsAppUi::FinishFindL()
@@ -871,7 +944,7 @@ void CRsAppUi::FinishFindL()
             ToU(iCfg->server, iList->iServer);
             iList->iPort = iCfg->port;
             iList->LoadSettingsL();
-            iList->DrawDeferred();
+            RefreshPageL();
             }
         TBuf<100> m(_L("Using "));
         TBuf<64> name;
@@ -931,6 +1004,9 @@ void CRsAppUi::OpenListL(CRsSettingList::TKind aKind, TInt aFolder)
         ToU(iCfg->key, l->iKey);
         ToU(iCfg->device, l->iDevice);
         ToU(iCfg->name, l->iName);
+        l->iAuto = iCfg->autoSync != 0;
+        l->iInterval = iCfg->interval;
+        l->iChunkIdx = iCfg->chunk <= 16384 ? 0 : (iCfg->chunk <= 32768 ? 1 : 2);
         menubar = R_RS_PAIRING_MENUBAR;
         SetTitleL(_L("Computer and pairing"));
         }
@@ -975,12 +1051,196 @@ void CRsAppUi::OpenListL(CRsSettingList::TKind aKind, TInt aFolder)
     CleanupStack::Pop(l);
     iList = l;
     iListFolder = aFolder;
+    // the list only keeps the values and runs the edit dialogs; the page shows them
+    iList->MakeVisible(EFalse);
+    iPage = CRsPage::NewL(ClientRect(), *this);
     RemoveFromStack(iDash);
     iDash->MakeVisible(EFalse);
-    AddToStackL(iList);
+    AddToStackL(iPage);
     iEikonEnv->AppUiFactory()->MenuBar()->SetMenuTitleResourceId(menubar);
     SetCbaL(R_AVKON_SOFTKEYS_OPTIONS_BACK);
-    iList->DrawNow();
+    RefreshPageL();
+    }
+
+// closes the settings screen without saving it (a folder that was removed)
+void CRsAppUi::DropList()
+    {
+    if (iPage)
+        {
+        RemoveFromStack(iPage);
+        delete iPage;
+        iPage = 0;
+        }
+    delete iList;
+    iList = 0;
+    }
+
+static void Num(TDes& aOut, TInt aN, const TDesC& aUnit)
+    {
+    aOut.Format(_L("%d "), aN);
+    aOut.Append(aUnit);
+    }
+
+// the page shows what the (hidden) setting list holds
+void CRsAppUi::RefreshPageL()
+    {
+    if (!iPage || !iList)
+        return;
+    CRsSettingList& l = *iList;
+    iPage->Reset();
+    if (l.Kind() == CRsSettingList::EFolder)
+        {
+        TRsLast* last = 0;
+        RsStr nm;
+        Trimmed(l.iFolderName, nm);
+        if (iListFolder >= 0)
+            last = Last(nm);
+        TBuf<64> title(l.iFolderName.Length() ? TPtrC(l.iFolderName) : TPtrC(_L("New folder")));
+        TBuf<100> line;
+        TInt colour = 0;
+        if (last)
+            {
+            ToU(last->when, line);
+            line.Append(_L("  "));
+            TBuf<60> t;
+            ToU(last->text, t);
+            line.Append(t.Left(line.MaxLength() - line.Length()));
+            colour = last->state == ERsResOk ? 1 : (last->state == ERsResWarn ? 2 :
+                     (last->state == ERsResFail ? 3 : 0));
+            }
+        else
+            line.Copy(_L("Not synced yet"));
+        iPage->AddStatus(colour, title, line);
+        iPage->AddSection(_L("Direction"));
+        iPage->AddSegment(_L("Two-way"), _L("Backup"), _L("To phone"), l.iMode);
+        iPage->AddField(ERsSetFolderLocal, _L("Folder on this phone"), l.iLocal);
+        iPage->AddField(ERsSetFolderName, _L("Name on the computer/Android"), l.iFolderName);
+        iPage->AddField(ERsSetFolderIgnores, _L("Ignore (e.g. *.tmp, cache)"), l.iIgnores);
+        if (l.iMode == RS_MODE_BACKUP)
+            iPage->AddSwitch(ERsSetFolderMirror, _L("Delete here when deleted on Android"),
+                             l.iMirror);
+        if (iListFolder >= 0)
+            iPage->SetButtons(ERsCmdRemoveFolder, _L("Remove"), ERsCmdSyncFolder,
+                              _L("Sync this folder"));
+        else
+            iPage->SetButtons(0, KNullDesC, ERsCmdBack, _L("Add folder"));
+        }
+    else
+        {
+        TBool paired = !iCfg->server.Empty() && !iCfg->key.Empty();
+        TBuf<64> title;
+        TBuf<100> line;
+        if (paired)
+            {
+            if (iCfg->serverName.Empty())
+                title.Copy(_L("Computer"));
+            else
+                ToU(iCfg->serverName, title);
+            TBuf<60> a;
+            ToU(iCfg->server, a);
+            line.Copy(a);
+            line.AppendFormat(_L(" : %d  paired"), iCfg->port);
+            }
+        else
+            {
+            title.Copy(_L("Not paired"));
+            line.Copy(_L("Scan the QR code, or type the address and key"));
+            }
+        iPage->AddStatus(paired ? 1 : 2, title, line);
+        iPage->AddAction(ERsCmdScanQr, _L("Scan QR to pair"), KNullDesC);
+        iPage->AddAction(ERsCmdFind, _L("Find computer on Wi-Fi"), KNullDesC);
+        iPage->AddAction(ERsCmdTest, _L("Test connection"), KNullDesC);
+        iPage->AddAction(ERsCmdForgetAp, _L("Forget access point"), KNullDesC);
+        iPage->AddSection(_L("Computer"));
+        iPage->AddField(ERsSetServer, _L("Computer address (IP or name)"), l.iServer);
+        TBuf<12> port;
+        port.AppendNum(l.iPort);
+        iPage->AddField(ERsSetPort, _L("Port"), port);
+        TBuf<RS_TEXT_MAX> key;
+        if (l.iKey.Length())
+            key.Copy(_L("set (")), key.AppendNum(l.iKey.Length()), key.Append(_L(" characters)"));
+        iPage->AddField(ERsSetKey, _L("Pairing key"), key);
+        iPage->AddField(ERsSetDevice, _L("Device ID (as in retrosyncd.conf)"), l.iDevice);
+        iPage->AddField(ERsSetName, _L("This phone's name"), l.iName);
+        iPage->AddSection(_L("Sync"));
+        iPage->AddSwitch(ERsSetAuto, _L("Sync when the app opens"), l.iAuto);
+        TBuf<24> iv;
+        if (l.iInterval > 0)
+            Num(iv, l.iInterval, _L("minutes"));
+        else
+            iv.Copy(_L("Off"));
+        iPage->AddField(ERsSetInterval, _L("Sync every"), iv);
+        iPage->AddField(ERsSetChunk, _L("Transfer chunk size"),
+                        l.iChunkIdx == 0 ? _L("16 KB") : (l.iChunkIdx == 1 ? _L("32 KB") :
+                                                          _L("64 KB")));
+        iPage->AddAction(ERsCmdForgetHistory, _L("Forget sync history"), KNullDesC);
+        }
+    iPage->Redraw();
+    }
+
+void CRsAppUi::PageSegmentL(TInt aIndex)
+    {
+    if (!iList || iList->Kind() != CRsSettingList::EFolder)
+        return;
+    iList->SetModeL(aIndex);
+    RefreshPageL();
+    }
+
+void CRsAppUi::PageActivateL(TInt aId)
+    {
+    if (!iList)
+        return;
+    switch (aId)
+        {
+        case ERsSetAuto:
+            iList->iAuto = !iList->iAuto;
+            iList->LoadSettingsL();
+            break;
+        case ERsSetFolderMirror:
+            iList->iMirror = !iList->iMirror;
+            iList->LoadSettingsL();
+            break;
+        case ERsCmdBack:
+            CloseListL();
+            return;
+        case ERsCmdSyncFolder:
+            {
+            TInt f = iListFolder;
+            if (f >= 0 && CloseListL())
+                StartSyncL(f);
+            return;
+            }
+        case ERsCmdRemoveFolder:
+            {
+            TInt f = iListFolder;
+            if (f < 0 || f >= iCfg->folders.Count())
+                return;
+            TBuf<64> name;
+            ToU(iCfg->folders[f]->name, name);
+            TBuf<160> q(_L("Remove "));
+            q.Append(name);
+            q.Append(_L(" from RetroSync? The files stay on the phone."));
+            if (ConfirmL(q))
+                {
+                iCfg->RemoveFolder(f);
+                SaveCfg();
+                DropList();
+                ShowDashL();
+                }
+            return;
+            }
+        case ERsCmdScanQr:
+        case ERsCmdFind:
+        case ERsCmdTest:
+        case ERsCmdForgetAp:
+        case ERsCmdForgetHistory:
+            HandleCommandL(aId);
+            break;
+        default:
+            iList->EditByIdL(aId);
+            break;
+        }
+    RefreshPageL();
     }
 
 TBool CRsAppUi::ApplyListL()
@@ -1005,6 +1265,10 @@ TBool CRsAppUi::ApplyListL()
         Trimmed(l.iName, name);
         if (!name.Empty())
             iCfg->name = name;
+        iCfg->autoSync = l.iAuto ? 1 : 0;
+        iCfg->interval = l.iInterval < 0 ? 0 : l.iInterval;
+        iCfg->chunk = l.iChunkIdx == 0 ? 16384 : (l.iChunkIdx == 1 ? 32768 : 65536);
+        iMinutes = 0;
         SaveCfg();
         return ETrue;
         }
@@ -1132,9 +1396,7 @@ TBool CRsAppUi::CloseListL()
     TBool wasPaired = !iCfg->server.Empty() && !iCfg->key.Empty();
     if (!ApplyListL())
         return EFalse;
-    RemoveFromStack(iList);
-    delete iList;
-    iList = 0;
+    DropList();
     ShowDashL();
     if (added && iListFolder >= 0)
         {
@@ -1190,6 +1452,8 @@ void CRsAppUi::HandleCommandL(TInt aCommand)
         case EAknSoftkeyExit:
         case EEikCmdExit:
         case EAknCmdExit:
+            if (iCard)
+                iCard->Finish(EFalse);
             Exit();
             break;
         case EAknSoftkeyBack:
@@ -1281,7 +1545,16 @@ void CRsAppUi::HandleCommandL(TInt aCommand)
         case ERsCmdScanQr:
             StartScanL();
             break;
+        case EAknSoftkeyOk:
+            if (iCard)
+                iCard->Finish(ETrue);
+            break;
         case EAknSoftkeyCancel:
+            if (iCard)
+                {
+                iCard->Finish(EFalse);
+                break;
+                }
             if (iScan)
                 {
                 Log("qr scan: cancelled");
@@ -1289,11 +1562,11 @@ void CRsAppUi::HandleCommandL(TInt aCommand)
                 }
             break;
         case ERsCmdSettings:
-            OpenListL(CRsSettingList::ESettings, -1);
+            OpenListL(CRsSettingList::EPairing, -1);
             break;
         case ERsCmdChange:
-            if (iList)
-                iList->EditCurrentL();
+            if (iPage)
+                iPage->ActivateFocusL();
             break;
         case ERsCmdFind:
             {
@@ -1381,6 +1654,11 @@ void CRsAppUi::HandleResourceChangeL(TInt aType)
             iDash->SetRect(ClientRect());
         if (iList)
             iList->SetRect(ClientRect());
+        if (iPage)
+            {
+            iPage->SetRect(ClientRect());
+            iPage->Redraw();
+            }
         if (iScan)
             iScan->SetRect(ClientRect());
         if (iBrowser)
@@ -1533,8 +1811,8 @@ void CRsAppUi::BrowseFolderL()
     AddToStackL(b);
     CleanupStack::Pop(b);
     iBrowser = b;
-    RemoveFromStack(iList);
-    iList->MakeVisible(EFalse);
+    RemoveFromStack(iPage);
+    iPage->MakeVisible(EFalse);
     iEikonEnv->AppUiFactory()->MenuBar()->SetMenuTitleResourceId(R_RS_BROWSE_MENUBAR);
     SetCbaL(R_AVKON_SOFTKEYS_OPTIONS_BACK);
     BrowserMovedL();
@@ -1596,12 +1874,12 @@ void CRsAppUi::CloseBrowserL()
         ShowDashL();
         return;
         }
-    iList->MakeVisible(ETrue);
-    AddToStackL(iList);
+    iPage->MakeVisible(ETrue);
+    AddToStackL(iPage);
     iEikonEnv->AppUiFactory()->MenuBar()->SetMenuTitleResourceId(R_RS_FOLDER_MENUBAR);
     SetCbaL(R_AVKON_SOFTKEYS_OPTIONS_BACK);
     SetTitleL(iListTitle);
-    iList->DrawNow();
+    RefreshPageL();
     }
 
 void CRsAppUi::CheckText(TInt aCode, TInt aOther, TDes& aOut)
@@ -1654,7 +1932,7 @@ TBool CRsAppUi::UseFolderL(const TDesC& aPath)
         iList->iAutoName.Copy(iList->iFolderName);
         }
     iList->LoadSettingsL();
-    iList->DrawDeferred();
+    RefreshPageL();
     return ETrue;
     }
 

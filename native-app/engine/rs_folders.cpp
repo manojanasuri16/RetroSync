@@ -278,7 +278,15 @@ static const RsPreset kPresets[] =
     { "Sounds", "E:\\Sounds", 0 },
     { "Photos", "C:\\Data\\Images", 1 },
     { "Videos", "C:\\Data\\Videos", 1 },
-    { "Sounds", "C:\\Data\\Sounds", 0 }
+    { "Sounds", "C:\\Data\\Sounds", 0 },
+    // Nokia 808 (Belle): E: is mass memory, F: the memory card; DCIM only
+    // shows up where the folder exists
+    { "Camera", "E:\\DCIM", 1 },
+    { "Camera", "F:\\DCIM", 1 },
+    { "Photos", "F:\\Images", 1 },
+    { "Videos", "F:\\Videos", 1 },
+    { "Music", "F:\\Music", 0 },
+    { "Sounds", "F:\\Sounds", 0 }
     };
 
 int rs_preset_count()

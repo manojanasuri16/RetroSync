@@ -13,7 +13,7 @@
 #include "rs_core.h"
 #include "rs_platform.h"
 
-#define RS_VERSION "1.0.5"
+#define RS_VERSION "1.0.7"
 #define RS_PROTO "RETROSYNC/1"
 #define RS_DEFAULT_PORT 8388
 #define RS_DISCOVERY_PORT 8389
