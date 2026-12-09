@@ -86,16 +86,26 @@ build.sh       builds both SDKs, the icon and the signed SIS
 
 ## The app
 
-- **Main screen** (drawn by hand into an off-screen bitmap, so a key press is
-  one quick repaint): a status card at the top and one row per folder.
-  - The card is the primary action: **OK syncs all folders**. While syncing it
-    shows the folder, the file being sent or received, a progress bar, bytes
-    done of total, speed and time left. Afterwards it shows the result (green
-    up to date / synced, amber some files failed or stopped, red failed).
-  - Each folder row shows the direction (blue two-way, teal phone to
-    computer, violet computer to phone), a result dot and the last sync time
-    and result. **OK on a row syncs that folder.**
-  - Softkeys: Options / Exit; while syncing Options / **Stop**.
+- **Main screen** (1.0.7; drawn by hand into an off-screen bitmap, so a key
+  press or tap is one quick repaint): a status card at the top, then the
+  folders as two-column tiles, then "+ Add folder", with a Sync all now / Stop
+  button along the bottom.
+  - The card shows the state. While syncing it becomes a progress ring ("folder
+    N of M", or percent for one folder) with the folder, the file being sent or
+    received, bytes done of total, speed and time left. Afterwards it shows the
+    result (green up to date / synced, amber some files failed or stopped, red
+    failed).
+  - Each folder tile shows the direction (blue two-way, teal phone to
+    computer, violet computer to phone), a state stripe and the last sync time
+    and result. **OK on a tile opens that folder's page** (direction, fields,
+    Sync this folder, Remove).
+  - **OK on the card** (or on the bottom button) syncs all folders. While the
+    app is not paired, OK on the card starts Scan QR to pair; with no folders
+    yet it offers Add common folders.
+  - Keys: the arrow keys move the highlight between the card, the tiles, "+ Add
+    folder" and the bottom button; OK acts on the highlighted one. Softkeys:
+    Options / Exit; while syncing Options / **Stop**.
+  - Touch: see the 1.0.7 notes above.
 - **Options**: Scan QR to pair, Sync all now, Sync this folder, Stop
   syncing, Add common folders, Add / Edit / Remove folder, Computer and
   pairing, Settings, Log, About, Exit.
