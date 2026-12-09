@@ -76,7 +76,11 @@ tests/         test_native.py (tests/test_sync.py against the C++ engine),
 symbian/       the Avkon app
   group/         bld.inf, retrosync_native.mmp
   data/          .rss (menus, softkeys, setting pages, queries), _reg.rss
-  inc/, src/     app/document/app UI, dashboard, setting lists, worker thread,
+  inc/, src/     app/document/app UI, rsdashboard (the hand-drawn home),
+                 rspage (the hand-drawn folder and pairing pages),
+                 rscard (the card dialog with verb buttons), rssettings
+                 (the setting lists that hold the values behind the pages),
+                 worker thread,
                  Symbian platform (RFs/RFile/RSocket/RConnection/RHostResolver),
                  rsqrscan (camera viewfinder + decoder thread),
                  rsbrowser (the phone folder browser)
@@ -107,8 +111,8 @@ build.sh       builds both SDKs, the icon and the signed SIS
     Options / Exit; while syncing Options / **Stop**.
   - Touch: see the 1.0.7 notes above.
 - **Options**: Scan QR to pair, Sync all now, Sync this folder, Stop
-  syncing, Add common folders, Add / Edit / Remove folder, Computer and
-  pairing, Settings, Log, About, Exit.
+  syncing, Add common folders, Add folder, Edit folder, Remove folder,
+  Computer and pairing, Settings (opens the same page), Log, About, Exit.
 - **Scan QR to pair** (first in Options, in the pairing screen's Options,
   and what OK does on the main screen while the app is not paired): the
   camera's viewfinder fills the screen with aiming marks; point it at the
@@ -162,26 +166,31 @@ build.sh       builds both SDKs, the icon and the signed SIS
   that decodes; frames/s and frames dropped while the decoder was busy;
   a watchdog line for any decode running over 1.5 s (a new decoder thread
   after 20 s); and a summary when the camera is released.
-- **Computer and pairing** (Avkon setting list): computer address, port,
-  pairing key (`retrosyncd.py key`), device ID (must match `device =` of the
-  folder in `retrosyncd.conf`), phone name. Options there: Find computer on
-  Wi-Fi (UDP 8389 discovery, pick from a list), Test connection, Forget access
-  point.
-- **Settings**: sync when the app opens, sync every N minutes (0 = off),
-  transfer chunk size (16/32/64 KB). Options: Forget sync history.
+- **Computer and pairing** (one page; the setting list is behind it):
+  a status card (paired or not), action rows Scan QR to pair, Find computer
+  on Wi-Fi (UDP 8389 discovery, pick from a list), Test connection, Forget
+  access point; fields computer address, port, pairing key
+  (`retrosyncd.py key`), device ID (must match `device =` of the folder in
+  `retrosyncd.conf`), phone name; then the timed-sync settings: sync when
+  the app opens, sync every N minutes (0 = off), transfer chunk size
+  (16/32/64 KB), and Forget sync history. Options > Settings opens this
+  same page.
 - **Add common folders** (new in 1.0.4; also what OK on the main screen
   does while no folder is set up, and offered as "Choose folders to sync
   now?" right after pairing, by QR after the connection test, or by typing
   the address in): a list with check boxes of the media folders that exist
   on this phone, out of `E:\Images`, `E:\Videos`, `E:\Music`, `E:\Sounds`,
-  `C:\Data\Images`, `C:\Data\Videos`, `C:\Data\Sounds` (photos and videos
-  ticked). Folders already synced (or inside / around one that is) are left
+  `C:\Data\Images`, `C:\Data\Videos`, `C:\Data\Sounds` and, for the 808,
+  `E:\DCIM`, `F:\DCIM`, `F:\Images`, `F:\Videos`, `F:\Music`, `F:\Sounds`
+  (photos, videos and DCIM ticked). Folders already synced (or inside / around one that is) are left
   out. The ticked ones are added in one go, phone to computer, named
   `<phone name>-Images`, `<phone name>-Videos` (`-C` added for phone
   memory, `-2` if the name is taken; without a phone name, or with the
   default "phone", just `Images`), saved to config.txt, and the main
   screen shows them.
-- **Folder** (add/edit): "Folder on this phone" comes first and opens the
+- **Folder** (add/edit; the folder page: status, the Two-way / Backup / To
+  phone control, then the fields; Add folder opens the folder browser first):
+  "Folder on this phone" opens the
   **folder browser** (Add folder opens it straight away): the drives that
   are there (C: Phone memory, E: Memory card; D:, Z: and missing drives are
   left out), then the folders of one (folders only, sorted by name, hidden
@@ -296,10 +305,11 @@ phone file is moved to the trash only when **all** of these hold:
 How the OK works: the engine never waits on a question in the middle of a
 sync. It leaves those deletions out (the files stay, so does their record),
 reports them as waiting, and finishes the sync. When the sync was started by
-hand (or when the app opened), the app then asks per folder: "<folder>:
-Delete N files on this phone because they were deleted on Android? They go to
-the trash folder." Yes runs that folder again with an OK for exactly N (if
-the count has grown since, it asks again); No keeps them and asks again at
+hand (or when the app opened), the app then asks per folder with a card
+("Deleted on Android", "<folder>: Delete N files on this phone because they
+were deleted on Android? They go to the trash folder.") and the buttons
+"Delete N files" / "Keep them". Delete runs that folder again with an OK for exactly N (if
+the count has grown since, it asks again); Keep them keeps them and asks again at
 the next sync. After a sync started by the "Sync every N minutes" timer
 nobody is asked: a log line, the folder row shows "N deleted on Android wait
 for your OK (sync by hand)", and the card "Deleted on Android: waiting".
